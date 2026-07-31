@@ -83,6 +83,21 @@ bool SmlFile::setup_node(SmlNode *node) {
   return true;
 }
 
+std::optional<uint32_t> SmlFile::extract_sec_index_(const SmlNode &get_list_response) {
+  const auto &act_sensor_time = get_list_response.nodes[3];
+
+  // Absent (SML "OptionalSkip") parses as a zero-length octet string,
+  // not the 2-element CHOICE list a present SML_Time actually is.
+  if (act_sensor_time.type != SML_LIST || act_sensor_time.nodes.size() != 2)
+    return std::nullopt;
+
+  // SML_Time ::= CHOICE { secIndex[1], timestamp[2], localTimestamp[3] }.
+  if (bytes_to_uint(act_sensor_time.nodes[0].value_bytes) != 1)
+    return std::nullopt;
+
+  return static_cast<uint32_t>(bytes_to_uint(act_sensor_time.nodes[1].value_bytes));
+}
+
 std::vector<ObisInfo> SmlFile::get_obis_info() {
   std::vector<ObisInfo> obis_info;
   for (auto const &message : messages) {
@@ -94,9 +109,10 @@ std::vector<ObisInfo> SmlFile::get_obis_info() {
     const auto &get_list_response = message_body.nodes[1];
     const auto &server_id = get_list_response.nodes[1].value_bytes;
     const auto &val_list = get_list_response.nodes[4];
+    std::optional<uint32_t> sec_index = extract_sec_index_(get_list_response);
 
     for (auto const &val_list_entry : val_list.nodes) {
-      obis_info.emplace_back(server_id, val_list_entry);
+      obis_info.emplace_back(server_id, val_list_entry, sec_index);
     }
   }
   return obis_info;
@@ -149,7 +165,8 @@ int64_t bytes_to_int(const BytesView &buffer) {
 
 std::string bytes_to_string(const BytesView &buffer) { return std::string(buffer.begin(), buffer.end()); }
 
-ObisInfo::ObisInfo(const BytesView &server_id, const SmlNode &val_list_entry) : server_id(server_id) {
+ObisInfo::ObisInfo(const BytesView &server_id, const SmlNode &val_list_entry, std::optional<uint32_t> sec_index)
+    : server_id(server_id), sec_index(sec_index) {
   this->code = val_list_entry.nodes[0].value_bytes;
   this->status = val_list_entry.nodes[1].value_bytes;
   this->unit = bytes_to_uint(val_list_entry.nodes[3].value_bytes);

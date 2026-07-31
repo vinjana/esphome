@@ -9,6 +9,18 @@ AUTO_LOAD = ["sml"]
 
 SmlSensor = sml_ns.class_("SmlSensor", sensor.Sensor, cg.Component)
 
+CONF_FIELD = "field"
+SmlSensorField = sml_ns.enum("SmlSensorField", is_class=True)
+# VALUE (the default) is exactly this component's original behavior: the
+# raw, unscaled integer value. SCALER/UNIT expose the field's own SML
+# scaler exponent / DLMS-COSEM unit code as reported in that telegram,
+# instead of the (raw, unlabeled) measurement value itself.
+SML_SENSOR_FIELDS = {
+    "VALUE": SmlSensorField.VALUE,
+    "SCALER": SmlSensorField.SCALER,
+    "UNIT": SmlSensorField.UNIT,
+}
+
 
 CONFIG_SCHEMA = (
     sensor.sensor_schema()
@@ -18,6 +30,9 @@ CONFIG_SCHEMA = (
             cv.GenerateID(CONF_SML_ID): cv.use_id(Sml),
             cv.Required(CONF_OBIS_CODE): obis_code,
             cv.Optional(CONF_SERVER_ID, default=""): cv.string,
+            cv.Optional(CONF_FIELD, default="VALUE"): cv.enum(
+                SML_SENSOR_FIELDS, upper=True
+            ),
         }
     )
     .extend(cv.COMPONENT_SCHEMA)
@@ -32,3 +47,4 @@ async def to_code(config):
     await sensor.register_sensor(var, config)
     sml = await cg.get_variable(config[CONF_SML_ID])
     cg.add(sml.register_sml_listener(var))
+    cg.add(var.set_field(config[CONF_FIELD]))

@@ -125,6 +125,16 @@ int64_t bytes_to_int(const BytesView &buffer) {
   uint64_t tmp = bytes_to_uint(buffer);
   int64_t val;
 
+  // A zero-length buffer occurs for SML's "OptionalSkip" encoding (an
+  // absent optional value, e.g. a field's scaler/unit not sent by a given
+  // meter). Without this check, `bits` below is 0 and `1ull << (bits - 1)`
+  // shifts by -1, which is undefined behavior in C++ (shift amount must be
+  // non-negative). Return 0 directly instead of relying on
+  // unspecified/compiler-dependent behavior for this case.
+  if (buffer.size() == 0) {
+    return 0;
+  }
+
   // sign extension for abbreviations of leading ones (e.g. 3 byte transmissions, see 6.2.2 of SML protocol definition)
   // see https://stackoverflow.com/questions/42534749/signed-extension-from-24-bit-to-32-bit-in-c
   if (buffer.size() < 8) {

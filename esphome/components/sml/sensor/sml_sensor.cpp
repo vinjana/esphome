@@ -10,7 +10,7 @@ SmlSensor::SmlSensor(std::string server_id, std::string obis_code)
     : SmlListener(std::move(server_id), std::move(obis_code)) {}
 
 void SmlSensor::publish_val(const ObisInfo &obis_info) {
-  if (this->field_ == SmlSensorField::SCALER) {
+  if (this->field_ == SmlSensorField::SML_SENSOR_FIELD_SCALER) {
     // ObisInfo.scaler is a plain `char`, whose signedness is
     // implementation-defined in C++ (unsigned on this RISC-V toolchain).
     // The scaler is always meant to be a signed SML exponent (e.g. 0xFE
@@ -19,7 +19,7 @@ void SmlSensor::publish_val(const ObisInfo &obis_info) {
     publish_state(static_cast<int8_t>(obis_info.scaler));
     return;
   }
-  if (this->field_ == SmlSensorField::UNIT) {
+  if (this->field_ == SmlSensorField::SML_SENSOR_FIELD_UNIT) {
     // DLMS/COSEM unit codes are an unsigned enumeration (0-255); cast
     // explicitly for the same reason as scaler above, even though no
     // observed code so far exercises the signed/unsigned difference.

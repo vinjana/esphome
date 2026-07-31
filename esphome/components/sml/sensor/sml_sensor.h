@@ -12,9 +12,9 @@ namespace esphome::sml {
 // done downstream from live, per-telegram protocol data instead of a
 // hardcoded assumption.
 enum class SmlSensorField {
-  VALUE,
-  SCALER,
-  UNIT,
+  SML_SENSOR_FIELD_VALUE,
+  SML_SENSOR_FIELD_SCALER,
+  SML_SENSOR_FIELD_UNIT,
 };
 
 class SmlSensor final : public SmlListener, public sensor::Sensor, public Component {
@@ -25,7 +25,7 @@ class SmlSensor final : public SmlListener, public sensor::Sensor, public Compon
   void set_field(SmlSensorField field) { this->field_ = field; }
 
  protected:
-  SmlSensorField field_{SmlSensorField::VALUE};
+  SmlSensorField field_{SmlSensorField::SML_SENSOR_FIELD_VALUE};
 };
 
 }  // namespace esphome::sml

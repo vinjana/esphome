@@ -16,9 +16,9 @@ SmlSensorField = sml_ns.enum("SmlSensorField", is_class=True)
 # scaler exponent / DLMS-COSEM unit code as reported in that telegram,
 # instead of the (raw, unlabeled) measurement value itself.
 SML_SENSOR_FIELDS = {
-    "VALUE": SmlSensorField.VALUE,
-    "SCALER": SmlSensorField.SCALER,
-    "UNIT": SmlSensorField.UNIT,
+    "VALUE": SmlSensorField.SML_SENSOR_FIELD_VALUE,
+    "SCALER": SmlSensorField.SML_SENSOR_FIELD_SCALER,
+    "UNIT": SmlSensorField.SML_SENSOR_FIELD_UNIT,
 }
 
 

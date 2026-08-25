@@ -3,6 +3,7 @@
 #include <cassert>
 #include <cstdint>
 #include <cstdio>
+#include <optional>
 #include <string>
 #include <vector>
 #include "constants.h"
@@ -49,7 +50,7 @@ class SmlNode {
 
 class ObisInfo {
  public:
-  ObisInfo(const BytesView &server_id, const SmlNode &val_list_entry);
+  ObisInfo(const BytesView &server_id, const SmlNode &val_list_entry, std::optional<uint32_t> sec_index);
   BytesView server_id;
   BytesView code;
   BytesView status;
@@ -57,6 +58,16 @@ class ObisInfo {
   char scaler;
   BytesView value;
   uint16_t value_type;
+  // actSensorTime (SML_GetList_Res's optional per-telegram time field) as
+  // its secIndex variant only -- a monotonically incrementing seconds
+  // counter tied to the meter's own reference point, not a wall clock.
+  // nullopt if the field is absent (SML "OptionalSkip") or uses a
+  // different SML_Time variant (timestamp/localTimestamp), since those
+  // would need a trust decision about the meter's own clock this parser
+  // doesn't make. Taken from the same SML_GetList_Res message this entry's
+  // val_list_entry came from, so it never gets attributed to a value from
+  // a different message.
+  std::optional<uint32_t> sec_index;
   std::string code_repr() const;
 };
 
@@ -70,6 +81,8 @@ class SmlFile {
  protected:
   const BytesView buffer_;
   size_t pos_;
+
+  static std::optional<uint32_t> extract_sec_index_(const SmlNode &get_list_response);
 };
 
 std::string bytes_repr(const BytesView &buffer);

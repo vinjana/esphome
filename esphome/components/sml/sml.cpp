@@ -13,6 +13,9 @@ const char END_BYTES_DETECTED = 2;
 SmlListener::SmlListener(std::string server_id, std::string obis_code)
     : server_id(std::move(server_id)), obis_code(std::move(obis_code)) {}
 
+SmlJsonListener::SmlJsonListener(std::string server_id, std::string obis_code)
+    : server_id(std::move(server_id)), obis_code(std::move(obis_code)) {}
+
 char Sml::check_start_end_bytes_(uint8_t byte) {
   this->incoming_mask_ = (this->incoming_mask_ << 2) | get_code(byte);
 
@@ -66,6 +69,9 @@ void Sml::process_sml_file_(const BytesView &sml_data) {
   this->publish_obis_info_(obis_info);
 
   this->log_obis_info_(obis_info);
+
+  if (!this->sml_json_listeners_.empty())
+    this->publish_json_info_(obis_info);
 }
 
 void Sml::log_obis_info_(const std::vector<ObisInfo> &obis_info_vec) {
@@ -87,20 +93,33 @@ void Sml::publish_obis_info_(const std::vector<ObisInfo> &obis_info_vec) {
   }
 }
 
+bool Sml::listener_matches_(const ObisInfo &obis_info, const std::string &obis_code, const std::string &server_id) {
+  if ((!server_id.empty()) && (bytes_repr(obis_info.server_id) != server_id))
+    return false;
+  return obis_code == obis_info.code_repr();
+}
+
 void Sml::publish_value_(const ObisInfo &obis_info) {
-  const auto obis_code = obis_info.code_repr();
   for (auto const &sml_listener : sml_listeners_) {
-    if ((!sml_listener->server_id.empty()) && (bytes_repr(obis_info.server_id) != sml_listener->server_id))
-      continue;
-    if (obis_code != sml_listener->obis_code)
-      continue;
-    sml_listener->publish_val(obis_info);
+    if (listener_matches_(obis_info, sml_listener->obis_code, sml_listener->server_id))
+      sml_listener->publish_val(obis_info);
+  }
+}
+
+void Sml::publish_json_info_(const std::vector<ObisInfo> &obis_info_vec) {
+  for (auto const &obis_info : obis_info_vec) {
+    for (auto const &listener : sml_json_listeners_) {
+      if (listener_matches_(obis_info, listener->obis_code, listener->server_id))
+        listener->publish_val(obis_info);
+    }
   }
 }
 
 void Sml::dump_config() { ESP_LOGCONFIG(TAG, "SML:"); }
 
 void Sml::register_sml_listener(SmlListener *listener) { sml_listeners_.emplace_back(listener); }
+
+void Sml::register_sml_json_listener(SmlJsonListener *listener) { sml_json_listeners_.emplace_back(listener); }
 
 bool check_sml_data(const bytes &buffer) {
   if (buffer.size() < 2) {
